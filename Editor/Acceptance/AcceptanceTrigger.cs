@@ -54,6 +54,12 @@ namespace PaperFly.RenderKit.Acceptance
 
         private static void OpenIfNotAccepted()
         {
+            // На стенде замеров версии подключаются без приёма.
+            if (!ProjectRole.HasGameTools)
+            {
+                return;
+            }
+
             // Копии файлов локации в игре тоже показываются в окне приёма: это ошибка даже у принятой версии.
             if (InstalledLocation.FindAll().Any(location => !AcceptedManifests.IsAccepted(location))
              || GuidConflicts.Find().Count > 0)
