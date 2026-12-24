@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
+using PaperFly.RenderKit.Validation.Lods;
 using PaperFly.RenderKit.Validation.Materials;
 
 using UnityEditor;
@@ -13,7 +14,8 @@ using UnityEngine;
 namespace PaperFly.RenderKit.Validation
 {
     /// <summary>
-    /// Применяет пресеты к моделям и текстурам локации при каждом импорте и проверяет импортированные модели.
+    /// Применяет пресеты к моделям и текстурам локации при каждом импорте, ставит объектам отдельные LOD Group и
+    /// проверяет импортированные модели.
     /// </summary>
     internal sealed class LocationImportPostprocessor : AssetPostprocessor
     {
@@ -130,7 +132,16 @@ namespace PaperFly.RenderKit.Validation
 
         private void OnPostprocessModel(GameObject root)
         {
-            if (!LocationAssets.IsLocationAsset(this.assetPath))
+            var isLocation = LocationAssets.IsLocationAsset(this.assetPath);
+
+            // Подключённый пакет локации импортируется заново в игре и на стенде, поэтому группы нужны и там.
+            if (isLocation
+             || LocationAssets.IsInstalledLocationAsset(this.assetPath))
+            {
+                LodGroupBuilder.Rebuild(root);
+            }
+
+            if (!isLocation)
             {
                 return;
             }
