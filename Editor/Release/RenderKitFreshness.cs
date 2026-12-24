@@ -14,7 +14,7 @@ using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 namespace PaperFly.RenderKit.Release
 {
     /// <summary>
-    /// Держит Render Kit у художников на последнем коммите master: обновляет при открытии проекта
+    /// Держит Render Kit у художников и на стенде замеров на последнем коммите master: обновляет при открытии проекта
     /// и сообщает проверке перед отправкой, если версия устарела. В уже открытом проекте сам не обновляется:
     /// художник обновляет его в Package Manager или перезапускает проект.
     /// </summary>
@@ -136,7 +136,8 @@ namespace PaperFly.RenderKit.Release
 
         private static async void UpdateIfStale()
         {
-            if (!ProjectRole.IsLocationProject)
+            if (!ProjectRole.IsLocationProject
+             && !ProjectRole.IsBenchProject)
             {
                 return;
             }

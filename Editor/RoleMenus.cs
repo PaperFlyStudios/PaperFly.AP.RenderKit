@@ -11,7 +11,7 @@ using VersionsConstants = PaperFly.RenderKit.Versions.Constants;
 namespace PaperFly.RenderKit
 {
     /// <summary>
-    /// Оставляет в меню PaperFly только пункты, нужные проекту этой роли: художникам — проверку и выпуск, игре — приём и версии.
+    /// Оставляет в меню PaperFly только пункты, нужные проекту этой роли: художникам — проверку и выпуск, игре — приём и версии, стенду — только версии.
     /// </summary>
     /// <remarks>
     /// Публичного способа скрыть пункт меню у Unity нет, поэтому лишние пункты убираются внутренним Menu.RemoveMenuItem.
@@ -32,6 +32,10 @@ namespace PaperFly.RenderKit
         private static readonly string[] GameItems =
         {
             AcceptanceChecks.MenuPath,
+        };
+
+        private static readonly string[] VersionItems =
+        {
             VersionsConstants.MenuPath,
         };
 
@@ -69,6 +73,13 @@ namespace PaperFly.RenderKit
                     removeMenuItem,
                     GameItems);
             }
+
+            if (!ProjectRole.HasVersionTools)
+            {
+                Remove(
+                    removeMenuItem,
+                    VersionItems);
+            }
         }
 
         private static void Remove(
@@ -101,6 +112,6 @@ namespace PaperFly.RenderKit
 
         [MenuItem(VersionsConstants.MenuPath, true)]
         private static bool CanSwitchVersions()
-            => ProjectRole.HasGameTools;
+            => ProjectRole.HasVersionTools;
     }
 }
