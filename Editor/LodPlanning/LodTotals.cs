@@ -9,15 +9,15 @@ namespace PaperFly.RenderKit.LodPlanning
         /// Создаёт итог.
         /// </summary>
         /// <param name="average">В среднем по всем местам.</param>
-        /// <param name="peak">В самом тяжёлом месте.</param>
+        /// <param name="heavy">В тяжёлых местах.</param>
         /// <param name="peakPose">Камера в самом тяжёлом месте.</param>
         public LodTotals(
             long average,
-            long peak,
+            long heavy,
             UnityEngine.Pose peakPose)
         {
             this.Average = average;
-            this.Peak = peak;
+            this.Heavy = heavy;
             this.PeakPose = peakPose;
         }
 
@@ -27,9 +27,9 @@ namespace PaperFly.RenderKit.LodPlanning
         public long Average { get; }
 
         /// <summary>
-        /// В самом тяжёлом месте.
+        /// В тяжёлых местах: среднее по доле <see cref="Constants.HeavyShare"/> самых тяжёлых.
         /// </summary>
-        public long Peak { get; }
+        public long Heavy { get; }
 
         /// <summary>
         /// Камера в самом тяжёлом месте.

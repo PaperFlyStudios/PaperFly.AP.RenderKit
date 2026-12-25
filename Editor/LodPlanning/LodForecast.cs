@@ -1,5 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+
+using PaperFly.RenderKit.Validation;
+
+using UnityEditor;
 
 using UnityEngine;
 
@@ -19,35 +24,27 @@ namespace PaperFly.RenderKit.LodPlanning
 
         private readonly List<LodItem> items;
 
-        private readonly LodRoute route;
-
-        // Места: камера и видимые объекты с их размером на экране при LOD Bias 1.
-        private readonly List<(Pose Pose, (LodItem Item, float Height)[] Visible)> places;
+        // Места: камера, номера видимых объектов и их размер на экране при LOD Bias 1.
+        private readonly List<(Pose Pose, int[] Items, float[] Heights)> places;
 
         private LodForecast(
             List<LodItem> items,
-            LodRoute route)
+            bool isLocation)
         {
             this.items = items;
-            this.route = route;
+            this.IsLocation = isLocation;
 
             this.places =
-                route.Places
-                    .Select(pose => (pose, this.FindVisible(pose)))
+                LodGrid
+                    .Create(items)
+                    .Select(this.Look)
                     .ToList();
         }
 
         /// <summary>
-        /// Откуда осматривается локация.
+        /// Посчитаны только модели из пакета локации. Иначе пакета в сцене нет, и посчитаны все модели.
         /// </summary>
-        public string RouteTitle
-            => this.route.Title;
-
-        /// <summary>
-        /// Сколько мест осмотрено.
-        /// </summary>
-        public int PlaceCount
-            => this.places.Count;
+        public bool IsLocation { get; }
 
         /// <summary>
         /// Объекты прогноза ещё в сцене. После смены сцены или удаления объекта прогноз нужно собрать заново.
@@ -81,7 +78,7 @@ namespace PaperFly.RenderKit.LodPlanning
         private static List<LodItem> CollectItems()
         {
             var groups =
-                Object.FindObjectsByType<LODGroup>(
+                UnityEngine.Object.FindObjectsByType<LODGroup>(
                     FindObjectsInactive.Exclude,
                     FindObjectsSortMode.None);
 
@@ -92,7 +89,7 @@ namespace PaperFly.RenderKit.LodPlanning
                     .ToHashSet();
 
             var plain =
-                Object
+                UnityEngine.Object
                     .FindObjectsByType<MeshRenderer>(
                         FindObjectsInactive.Exclude,
                         FindObjectsSortMode.None)
@@ -108,21 +105,54 @@ namespace PaperFly.RenderKit.LodPlanning
                 .ToList();
         }
 
-        private static long Count(
-            (LodItem Item, float Height)[] visible,
-            float lodBias)
-            => visible.Sum(entry => entry.Item.GetTriangles(entry.Height * lodBias));
-
-        private (LodItem Item, float Height)[] FindVisible(Pose pose)
+        // Модели локации. Самолёты, трасса и прочее из сцены игры в счёт не идут: иначе в игре и в репозитории локации
+        // числа были бы разными.
+        private static List<LodItem> SelectLocation(IEnumerable<LodItem> items)
         {
-            float GetHeight(LodItem item)
+            var known = new Dictionary<string, bool>();
+
+            bool IsLocationModel(LodItem item)
             {
-                return
-                    item.GetHeight(
-                        pose.position,
-                        this.route.FieldOfView);
+                var path = AssetDatabase.GetAssetPath(item.Mesh);
+
+                if (!known.TryGetValue(
+                        path,
+                        out var isLocation))
+                {
+                    isLocation =
+                        path.Length > 0
+                     && (LocationAssets.IsLocationAsset(path)
+                      || LocationAssets.IsInstalledLocationAsset(path));
+
+                    known[path] = isLocation;
+                }
+
+                return isLocation;
             }
 
+            return items
+                .Where(IsLocationModel)
+                .ToList();
+        }
+
+        private long Count(
+            int[] visible,
+            float[] heights,
+            float lodBias)
+        {
+            var triangles = 0L;
+
+            for (var index = 0; index < visible.Length; index++)
+            {
+                triangles += this.items[visible[index]].GetTriangles(heights[index] * lodBias);
+            }
+
+            return triangles;
+        }
+
+        // Что видно из одного места.
+        private (Pose Pose, int[] Items, float[] Heights) Look(Pose pose)
+        {
             // Камера Unity смотрит вдоль -Z.
             var toCamera =
                 Matrix4x4.Scale(
@@ -137,19 +167,31 @@ namespace PaperFly.RenderKit.LodPlanning
 
             var projection =
                 Matrix4x4.Perspective(
-                    this.route.FieldOfView,
+                    Constants.FieldOfView,
                     Constants.Aspect,
-                    this.route.Near,
-                    this.route.Far);
+                    Constants.NearClipPlane,
+                    Constants.FarClipPlane);
 
             var planes = GeometryUtility.CalculateFrustumPlanes(projection * toCamera);
 
-            return this.items
-                .Where(item => GeometryUtility.TestPlanesAABB(
-                    planes,
-                    item.Bounds))
-                .Select(item => (item, GetHeight(item)))
-                .ToArray();
+            var visible =
+                Enumerable
+                    .Range(
+                        0,
+                        this.items.Count)
+                    .Where(index => GeometryUtility.TestPlanesAABB(
+                        planes,
+                        this.items[index].Bounds))
+                    .ToArray();
+
+            var heights =
+                visible
+                    .Select(index => this.items[index].GetHeight(
+                        pose.position,
+                        Constants.FieldOfView))
+                    .ToArray();
+
+            return (pose, visible, heights);
         }
 
         /// <summary>
@@ -159,46 +201,62 @@ namespace PaperFly.RenderKit.LodPlanning
         public static LodForecast Create()
         {
             var items = CollectItems();
+            var location = SelectLocation(items);
 
-            return items.Count == 0
-                ? null
+            if (items.Count == 0)
+            {
+                return null;
+            }
+
+            return location.Count > 0
+                ? new LodForecast(
+                    location,
+                    true)
                 : new LodForecast(
                     items,
-                    LodRoutes.Find(items));
+                    false);
         }
 
         /// <summary>
         /// Треугольники по всем местам.
         /// </summary>
         /// <param name="lodBias">LOD Bias.</param>
-        /// <returns>Среднее и самое тяжёлое место.</returns>
+        /// <returns>Среднее и тяжёлые места.</returns>
         public LodTotals Evaluate(float lodBias)
         {
-            var sum = 0L;
-            var peak = -1L;
-            var peakPose = Pose.identity;
+            var totals = new long[this.places.Count];
 
-            foreach (var (pose, visible) in this.places)
+            for (var index = 0; index < totals.Length; index++)
             {
-                var triangles =
-                    Count(
+                var (_, visible, heights) = this.places[index];
+
+                totals[index] =
+                    this.Count(
                         visible,
+                        heights,
                         lodBias);
-
-                sum += triangles;
-
-                if (triangles > peak)
-                {
-                    peak = triangles;
-                    peakPose = pose;
-                }
             }
+
+            var average = totals.Sum() / totals.Length;
+
+            var peak =
+                Array.IndexOf(
+                    totals,
+                    totals.Max());
+
+            Array.Sort(totals);
+
+            var heavyCount = Mathf.CeilToInt(totals.Length * Constants.HeavyShare);
+
+            var heavy = totals
+                .Skip(totals.Length - heavyCount)
+                .Sum();
 
             return
                 new LodTotals(
-                    sum / this.places.Count,
-                    peak,
-                    peakPose);
+                    average,
+                    heavy / heavyCount,
+                    this.places[peak].Pose);
         }
 
         /// <summary>
@@ -210,9 +268,15 @@ namespace PaperFly.RenderKit.LodPlanning
         public long Evaluate(
             Pose pose,
             float lodBias)
-            => Count(
-                this.FindVisible(pose),
-                lodBias);
+        {
+            var (_, visible, heights) = this.Look(pose);
+
+            return
+                this.Count(
+                    visible,
+                    heights,
+                    lodBias);
+        }
 
         /// <summary>
         /// Подбирает LOD Bias, при котором в среднем не больше заданного числа треугольников.
@@ -266,29 +330,29 @@ namespace PaperFly.RenderKit.LodPlanning
         /// <returns>Одинаковые объекты одной строкой, тяжёлые первыми.</returns>
         public IReadOnlyList<LodLoad> GetLoads(float lodBias)
         {
-            var totals = new Dictionary<LodItem, long>();
+            var totals = new long[this.items.Count];
 
-            foreach (var (_, visible) in this.places)
+            foreach (var (_, visible, heights) in this.places)
             {
-                foreach (var (item, height) in visible)
+                for (var index = 0; index < visible.Length; index++)
                 {
-                    totals.TryGetValue(
-                        item,
-                        out var total);
+                    var item = visible[index];
 
-                    totals[item] = total + item.GetTriangles(height * lodBias);
+                    totals[item] += this.items[item].GetTriangles(heights[index] * lodBias);
                 }
             }
 
-            return totals
-                .GroupBy(pair => (pair.Key.Title, HasLod: pair.Key.HasLod))
+            return this.items
+                .Select((item, index) => (Item: item, Triangles: totals[index]))
+                .Where(pair => pair.Triangles > 0)
+                .GroupBy(pair => (pair.Item.Title, pair.Item.HasLod))
                 .Select(
                     group => new LodLoad(
                         group.Key.Title,
                         group
-                            .Select(pair => pair.Key.Target)
+                            .Select(pair => pair.Item.Target)
                             .ToArray(),
-                        group.Sum(pair => pair.Value) / this.places.Count,
+                        group.Sum(pair => pair.Triangles) / this.places.Count,
                         group.Key.HasLod))
                 .OrderByDescending(load => load.Average)
                 .ToArray();

@@ -42,6 +42,10 @@ namespace PaperFly.RenderKit.LodPlanning
             }
 
             this.Bounds = bounds;
+
+            this.Mesh = detailed[0].TryGetComponent<MeshFilter>(out var filter)
+                ? filter.sharedMesh
+                : null;
         }
 
         /// <summary>
@@ -58,6 +62,11 @@ namespace PaperFly.RenderKit.LodPlanning
         /// Габариты в сцене.
         /// </summary>
         public Bounds Bounds { get; }
+
+        /// <summary>
+        /// Меш самого подробного уровня: по его файлу видно, из локации ли объект.
+        /// </summary>
+        public Mesh Mesh { get; }
 
         /// <summary>
         /// LOD Group объекта; <c>null</c>, если LOD нет.

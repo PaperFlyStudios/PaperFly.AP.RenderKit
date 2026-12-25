@@ -10,11 +10,6 @@ namespace PaperFly.RenderKit.LodPlanning
         internal const string MenuPath = "PaperFly/LOD локации";
 
         /// <summary>
-        /// Сколько мест маршрута осматривать.
-        /// </summary>
-        internal const int Places = 300;
-
-        /// <summary>
         /// Камера игры: значения PlayerCamera.prefab. Камера сцены художника не подходит: у неё другой угол и дальность.
         /// </summary>
         internal const float FieldOfView = 64f;
@@ -29,14 +24,20 @@ namespace PaperFly.RenderKit.LodPlanning
         internal const float Aspect = 2340f / 1080f;
 
         /// <summary>
-        /// Без маршрута локация осматривается по сетке: столько точек по каждой стороне.
+        /// Локация осматривается по сетке: столько точек по каждой стороне.
         /// </summary>
-        internal const int GridSize = 7;
+        internal const int GridSize = 14;
 
         /// <summary>
         /// Сколько направлений осматривать из каждой точки сетки.
         /// </summary>
-        internal const int GridDirections = 6;
+        internal const int GridDirections = 12;
+
+        /// <summary>
+        /// Доля самых тяжёлых мест, которая усредняется: одно худшее место слишком зависит от того, куда попала точка
+        /// сетки.
+        /// </summary>
+        internal const float HeavyShare = 0.05f;
 
         /// <summary>
         /// Какую долю объектов с каждого края не считать локацией: иначе сетку растянул бы далёкий фон.

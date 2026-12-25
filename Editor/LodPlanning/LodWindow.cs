@@ -233,8 +233,10 @@ namespace PaperFly.RenderKit.LodPlanning
                 "рисует LOD с этим значением, пока открыто это окно");
 
             EditorGUILayout.LabelField(
-                "Откуда осмотр",
-                $"{this.forecast.RouteTitle}, мест: {this.forecast.PlaceCount}");
+                "Что посчитано",
+                this.forecast.IsLocation
+                    ? "модели из пакета локации"
+                    : "все модели сцены: пакета локации в ней нет");
         }
 
         private void DrawRow(
@@ -269,10 +271,10 @@ namespace PaperFly.RenderKit.LodPlanning
                 FormatCount(this.limit.Average));
 
             this.DrawRow(
-                "В самом тяжёлом месте",
-                this.saved.Peak,
-                this.planned.Peak,
-                FormatCount(this.limit.Peak));
+                "В тяжёлых местах, 5 %",
+                this.saved.Heavy,
+                this.planned.Heavy,
+                FormatCount(this.limit.Heavy));
 
             var sceneView = SceneView.lastActiveSceneView;
 
@@ -352,7 +354,7 @@ namespace PaperFly.RenderKit.LodPlanning
                     }
                 }
 
-                if (GUILayout.Button("Показать тяжёлое место"))
+                if (GUILayout.Button("Показать самое тяжёлое место"))
                 {
                     this.ShowPeak();
                 }
