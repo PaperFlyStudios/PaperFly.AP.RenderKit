@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
+using PackageInfo = UnityEditor.PackageManager.PackageInfo;
+
 namespace PaperFly.RenderKit.Validation
 {
     /// <summary>
@@ -136,6 +138,20 @@ namespace PaperFly.RenderKit.Validation
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Проверяет, лежит ли файл в пакете локации, подключённом через Packages: в игре или на стенде.
+        /// </summary>
+        /// <param name="assetPath">Путь к файлу в проекте.</param>
+        /// <returns><c>true</c> для файлов подключённых пакетов локаций.</returns>
+        public static bool IsInstalledLocationAsset(string assetPath)
+        {
+            var package = PackageInfo.FindForAssetPath(assetPath);
+
+            return package != null
+                && !string.IsNullOrEmpty(package.resolvedPath)
+                && IsPackageFolder(Normalize(package.resolvedPath));
         }
 
         /// <summary>

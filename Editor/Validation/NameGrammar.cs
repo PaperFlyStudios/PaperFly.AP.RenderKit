@@ -79,6 +79,31 @@ namespace PaperFly.RenderKit.Validation
         }
 
         /// <summary>
+        /// Отделяет постфикс уровня детализации и читает номер уровня.
+        /// </summary>
+        /// <param name="name">Имя объекта.</param>
+        /// <param name="baseName">Имя без постфикса _LODi.</param>
+        /// <param name="level">Номер уровня; 0, если постфикса нет.</param>
+        /// <returns><c>true</c>, если постфикс есть.</returns>
+        public static bool TrySplitLod(
+            string name,
+            out string baseName,
+            out int level)
+        {
+            level = 0;
+
+            return
+                TrySplitLod(
+                    name,
+                    out baseName)
+             && int.TryParse(
+                    LodSuffix.Match(name).Groups["level"].Value,
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out level);
+        }
+
+        /// <summary>
         /// Находит недопустимые символы и дефекты разделителей.
         /// </summary>
         /// <param name="name">Имя без постфикса _LODi.</param>

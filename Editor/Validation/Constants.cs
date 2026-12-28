@@ -13,7 +13,7 @@ namespace PaperFly.RenderKit.Validation
         /// <summary>
         /// Версия обработчика импорта. Увеличение переимпортирует все модели и текстуры проекта.
         /// </summary>
-        internal const uint PostprocessorVersion = 2;
+        internal const uint PostprocessorVersion = 3;
 
         /// <summary>
         /// Пути к пресетам и признак файлов локации.
@@ -55,6 +55,37 @@ namespace PaperFly.RenderKit.Validation
             /// Открывает окно привязки материалов моделей.
             /// </summary>
             internal const string Materials = "PaperFly/Валидация/Материалы моделей";
+        }
+
+        /// <summary>
+        /// Расчёт порогов LOD Group.
+        /// </summary>
+        internal static class Lods
+        {
+            /// <summary>
+            /// Наибольшее отличие упрощённого уровня от LOD0 на экране, пикселей, при LOD Bias 1.
+            /// </summary>
+            internal const float PixelTolerance = 2f;
+
+            /// <summary>
+            /// Высота кадра телефона в игре: 1080 строк с масштабом рендеринга 0.8.
+            /// </summary>
+            internal const float ScreenHeight = 864f;
+
+            /// <summary>
+            /// Сколько точек поверхности сравнивать.
+            /// </summary>
+            internal const int Samples = 300;
+
+            /// <summary>
+            /// Доля точек, по которой берётся отличие: отдельные выбросы на экране не видны.
+            /// </summary>
+            internal const float Percentile = 0.95f;
+
+            /// <summary>
+            /// Наименьшая разница соседних порогов: каждый следующий не больше этой доли предыдущего.
+            /// </summary>
+            internal const float HeightStep = 0.99f;
         }
 
         /// <summary>

@@ -34,6 +34,7 @@ $RenderingPaths = @(
     'Presets/',
     'Shaders/',
     'Editor/Validation/Rules/',
+    'Editor/Validation/Lods/',
     'Editor/Validation/LocationImportPostprocessor.cs'
 )
 
